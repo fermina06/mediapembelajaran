@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludo Matematika — Media Pembelajaran Interaktif</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ludo-red: #dc2626;
+      --ludo-red-dark: #991b1b;
+      --ludo-green: #16a34a;
+      --ludo-green-dark: #166534;
+      --ludo-yellow: #eab308;
+      --ludo-yellow-dark: #a16207;
+      --ludo-blue: #2563eb;
+      --ludo-blue-dark: #1e40af;
+      --gold: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      color: #ffffff;
+      background-color: #0b2242;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.25), transparent 45%),
+        url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='rotate(-22 60 60)' fill='none' stroke='rgba(255,255,255,0.06)' stroke-width='2'%3E%3Crect x='28' y='28' width='64' height='64' rx='14' fill='rgba(255,255,255,0.025)'/%3E%3Ccircle cx='46' cy='46' r='5' fill='rgba(255,255,255,0.055)'/%3E%3Ccircle cx='74' cy='46' r='5' fill='rgba(255,255,255,0.055)'/%3E%3Ccircle cx='60' cy='60' r='5' fill='rgba(255,255,255,0.055)'/%3E%3Ccircle cx='46' cy='74' r='5' fill='rgba(255,255,255,0.055)'/%3E%3Ccircle cx='74' cy='74' r='5' fill='rgba(255,255,255,0.055)'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: auto, auto, 120px 120px;
+      overflow-x: hidden;
+    }
+
+    .font-game {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+    }
+
+    /* Glass & Metallic Player Panels inspired by classic Ludo mobile games */
+    .player-panel {
+      background: linear-gradient(160deg, rgba(29, 78, 216, 0.92), rgba(15, 23, 42, 0.94));
+      border: 2.5px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .player-panel.active-turn {
+      border-color: #fde047;
+      box-shadow:
+        0 0 0 3px rgba(250, 204, 21, 0.35),
+        0 0 24px rgba(250, 204, 21, 0.65),
+        0 10px 24px rgba(0, 0, 0, 0.5);
+      transform: scale(1.025);
+    }
+
+    .player-panel.disabled-player {
+      opacity: 0.42;
+      filter: grayscale(0.75);
+    }
+
+    /* Dice Box */
+    .dice-box {
+      width: 54px;
+      height: 54px;
+      background: linear-gradient(145deg, #fff7ed, #e2e8f0);
+      border: 3px solid #94a3b8;
+      border-radius: 12px;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18), 0 4px 10px rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      user-select: none;
+    }
+
+    .dice-box.can-roll {
+      border-color: #facc15;
+      box-shadow:
+        0 0 16px rgba(250, 204, 21, 0.85),
+        inset 0 -3px 0 rgba(0,0,0,0.15),
+        0 4px 12px rgba(0,0,0,0.4);
+      animation: pulseDice 1.2s ease-in-out infinite;
+    }
+
+    .dice-box.can-roll:hover {
+      transform: scale(1.08);
+    }
+
+    .dice-box.rolling {
+      animation: diceShake 0.45s ease-in-out infinite;
+    }
+
+    @keyframes pulseDice {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    @keyframes diceShake {
+      0% { transform: rotate(0deg) scale(1.05); }
+      25% { transform: rotate(-16deg) scale(1.1); }
+      50% { transform: rotate(16deg) scale(1.05); }
+      75% { transform: rotate(-10deg) scale(1.1); }
+      100% { transform: rotate(0deg) scale(1.05); }
+    }
+
+    /* 15x15 Ludo Board */
+    .ludo-board-wrapper {
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 4px;
+      border: 4px solid #facc15;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(15, 23, 42, 0.65);
+      position: relative;
+    }
+
+    .ludo-grid {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      grid-template-rows: repeat(15, 1fr);
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+      position: relative;
+    }
+
+    .cell {
+      border: 1px solid rgba(100, 116, 139, 0.35);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+    }
+
+    .cell.bg-red { background: var(--ludo-red); border-color: rgba(127, 29, 29, 0.25); }
+    .cell.bg-green { background: var(--ludo-green); border-color: rgba(20, 83, 45, 0.25); }
+    .cell.bg-yellow { background: var(--ludo-yellow); border-color: rgba(113, 63, 18, 0.25); }
+    .cell.bg-blue { background: var(--ludo-blue); border-color: rgba(30, 58, 138, 0.25); }
+
+    .cell.safe-cell::before {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.25), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Base overlay blocks */
+    .base-area {
+      position: absolute;
+      width: 40%;
+      height: 40%;
+      padding: 6.5%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .base-inner {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 12%;
+      padding: 12%;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.14);
+    }
+
+    .base-spot {
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Center Finish Triangles */
+    .center-finish {
+      position: absolute;
+      left: 40%;
+      top: 40%;
+      width: 20%;
+      height: 20%;
+      z-index: 3;
+      overflow: hidden;
+      border: 2px solid #334155;
+    }
+
+    /* Token Pin */
+    .token-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .ludo-token {
+      position: absolute;
+      width: 6.2%;
+      height: 6.2%;
+      transform: translate(-50%, -62%);
+      pointer-events: auto;
+      cursor: default;
+      transition: left 0.22s ease, top 0.22s ease, transform 0.2s ease, filter 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 12;
+    }
+
+    .ludo-token svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+    }
+
+    .ludo-token.movable {
+      cursor: pointer;
+      z-index: 25;
+      animation: tokenBounce 0.75s ease-in-out infinite;
+    }
+
+    .ludo-token.movable svg {
+      filter: drop-shadow(0 0 8px #fde047) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+    }
+
+    @keyframes tokenBounce {
+      0%, 100% { transform: translate(-50%, -62%) scale(1.06); }
+      50% { transform: translate(-50%, -84%) scale(1.22); }
+    }
+
+    /* Modal animations */
+    .modal-backdrop {
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-card {
+      animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Custom Toast */
+    #toast-container {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast-msg {
+      animation: popIn 0.2s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Toast Notification -->
+  <div id="toast-container"></div>
+
+  <!-- Top Bar -->
+  <header class="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 pb-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-600 flex items-center justify-center shadow-lg border-2 border-yellow-200">
+        <svg viewBox="0 0 24 24" class="w-6 h-6 text-slate-900" fill="currentColor">
+          <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-game text-lg sm:text-2xl font-bold tracking-wide text-yellow-300 leading-none drop-shadow">LUDO MATEMATIKA</h1>
+        <p class="text-[11px] sm:text-xs text-blue-200/90 font-medium">Media Pembelajaran Interaktif</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-rules-quick" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-900/70 hover:bg-blue-800 border border-blue-400/40 text-xs font-semibold transition">
+        <span>❓</span> Cara Main
+      </button>
+      <button id="btn-mute" title="Suara" class="px-3 py-2 rounded-xl bg-blue-900/70 hover:bg-blue-800 border border-yellow-400/40 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+        <span id="mute-icon">🔊</span>
+        <span class="hidden sm:inline" id="mute-label">Suara</span>
+      </button>
+      <button id="btn-home" title="Kembali ke Pengaturan" class="hidden px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-500/50 text-xs sm:text-sm font-semibold transition">
+        ⚙️ <span class="hidden sm:inline">Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-2 sm:px-4 pb-5 flex flex-col items-center justify-center">
+
+    <!-- Turn Banner -->
+    <div id="turn-banner" class="hidden w-full max-w-[560px] mb-2 px-3 py-2 rounded-xl bg-slate-900/75 border border-yellow-400/40 flex items-center justify-between gap-2 text-xs sm:text-sm shadow-lg">
+      <div class="flex items-center gap-2 truncate">
+        <span id="turn-dot" class="w-3.5 h-3.5 rounded-full bg-red-500 border border-white shrink-0"></span>
+        <span id="turn-text" class="font-semibold text-yellow-200 truncate">Giliran Pemain 1</span>
+      </div>
+      <span id="turn-hint" class="text-[11px] sm:text-xs text-blue-200 shrink-0 font-medium">Klik dadu untuk lempar!</span>
+    </div>
+
+    <!-- Game Arena Layout -->
+    <div id="game-screen" class="hidden w-full grid grid-cols-1 lg:grid-cols-[240px_1fr_240px] gap-3 items-center justify-items-center">
+
+      <!-- Left Column (Desktop: Red top-left, Blue bottom-left) -->
+      <div class="hidden lg:flex flex-col justify-between h-full w-full py-2 gap-4">
+        <div id="panel-slot-0-desk" class="w-full"></div>
+        <div id="panel-slot-3-desk" class="w-full"></div>
+      </div>
+
+      <!-- Mobile Top Panels (Red & Green) -->
+      <div class="grid grid-cols-2 gap-2 w-full max-w-[560px] lg:hidden">
+        <div id="panel-slot-0-mob"></div>
+        <div id="panel-slot-1-mob"></div>
+      </div>
+
+      <!-- Center 15x15 Ludo Board -->
+      <div class="ludo-board-wrapper mx-auto">
+        <div id="ludo-grid" class="ludo-grid">
+          <!-- Cells generated by JS -->
+        </div>
+
+        <!-- 4 Corner Home Bases -->
+        <div class="base-area" style="left:0; top:0; background: var(--ludo-red);">
+          <div class="base-inner">
+            <div class="base-spot" style="background: rgba(220,38,38,0.18); border-color: var(--ludo-red);"></div>
+            <div class="base-spot" style="background: rgba(220,38,38,0.18); border-color: var(--ludo-red);"></div>
+            <div class="base-spot" style="background: rgba(220,38,38,0.18); border-color: var(--ludo-red);"></div>
+            <div class="base-spot" style="background: rgba(220,38,38,0.18); border-color: var(--ludo-red);"></div>
+          </div>
+        </div>
+
+        <div class="base-area" style="right:0; top:0; background: var(--ludo-green);">
+          <div class="base-inner">
+            <div class="base-spot" style="background: rgba(22,163,74,0.18); border-color: var(--ludo-green);"></div>
+            <div class="base-spot" style="background: rgba(22,163,74,0.18); border-color: var(--ludo-green);"></div>
+            <div class="base-spot" style="background: rgba(22,163,74,0.18); border-color: var(--ludo-green);"></div>
+            <div class="base-spot" style="background: rgba(22,163,74,0.18); border-color: var(--ludo-green);"></div>
+          </div>
+        </div>
+
+        <div class="base-area" style="right:0; bottom:0; background: var(--ludo-yellow);">
+          <div class="base-inner">
+            <div class="base-spot" style="background: rgba(234,179,8,0.22); border-color: var(--ludo-yellow);"></div>
+            <div class="base-spot" style="background: rgba(234,179,8,0.22); border-color: var(--ludo-yellow);"></div>
+            <div class="base-spot" style="background: rgba(234,179,8,0.22); border-color: var(--ludo-yellow);"></div>
+            <div class="base-spot" style="background: rgba(234,179,8,0.22); border-color: var(--ludo-yellow);"></div>
+          </div>
+        </div>
+
+        <div class="base-area" style="left:0; bottom:0; background: var(--ludo-blue);">
+          <div class="base-inner">
+            <div class="base-spot" style="background: rgba(37,99,235,0.18); border-color: var(--ludo-blue);"></div>
+            <div class="base-spot" style="background: rgba(37,99,235,0.18); border-color: var(--ludo-blue);"></div>
+            <div class="base-spot" style="background: rgba(37,99,235,0.18); border-color: var(--ludo-blue);"></div>
+            <div class="base-spot" style="background: rgba(37,99,235,0.18); border-color: var(--ludo-blue);"></div>
+          </div>
+        </div>
+
+        <!-- Center Finish Triangles -->
+        <div class="center-finish">
+          <svg viewBox="0 0 100 100" class="w-full h-full block">
+            <polygon points="0,0 50,50 0,100" fill="#dc2626" />
+            <polygon points="0,0 100,0 50,50" fill="#16a34a" />
+            <polygon points="100,0 100,100 50,50" fill="#eab308" />
+            <polygon points="0,100 100,100 50,50" fill="#2563eb" />
+            <circle cx="50" cy="50" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="2" />
+            <text x="50" y="54" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">★</text>
+          </svg>
+        </div>
+
+        <!-- Dynamic Token Layer -->
+        <div id="token-layer" class="token-layer"></div>
+      </div>
+
+      <!-- Mobile Bottom Panels (Blue & Yellow) -->
+      <div class="grid grid-cols-2 gap-2 w-full max-w-[560px] lg:hidden">
+        <div id="panel-slot-3-mob"></div>
+        <div id="panel-slot-2-mob"></div>
+      </div>
+
+      <!-- Right Column (Desktop: Green top-right, Yellow bottom-right) -->
+      <div class="hidden lg:flex flex-col justify-between h-full w-full py-2 gap-4">
+        <div id="panel-slot-1-desk" class="w-full"></div>
+        <div id="panel-slot-2-desk" class="w-full"></div>
+      </div>
+    </div>
+
+    <!-- Setup Screen (Modal-like Card) -->
+    <section id="setup-screen" class="w-full max-w-2xl mx-auto mt-2">
+      <div class="bg-slate-900/90 backdrop-blur-md border-2 border-yellow-400/70 rounded-3xl p-5 sm:p-7 shadow-2xl">
+        <div class="text-center mb-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/20 border border-yellow-300/40 text-yellow-200 text-xs font-semibold mb-2">
+            🎲 Belajar Matematika Sambil Bermain
+          </div>
+          <h2 class="font-game text-2xl sm:text-3xl font-bold text-white">Pengaturan Permainan</h2>
+          <p class="text-xs sm:text-sm text-blue-200 mt-1">Pilih jumlah pemain, tingkat kesulitan, topik soal, dan aturan keluar kandang.</p>
+        </div>
+
+        <!-- Player Count -->
+        <div class="mb-4">
+          <label class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-2">Jumlah Pemain</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-pcount="2" class="pcount-btn py-2.5 rounded-xl font-bold border-2 border-blue-400/30 bg-blue-950/70 hover:bg-blue-900 transition text-sm">2 Pemain</button>
+            <button type="button" data-pcount="3" class="pcount-btn py-2.5 rounded-xl font-bold border-2 border-blue-400/30 bg-blue-950/70 hover:bg-blue-900 transition text-sm">3 Pemain</button>
+            <button type="button" data-pcount="4" class="pcount-btn py-2.5 rounded-xl font-bold border-2 border-yellow-400 bg-yellow-400/20 text-yellow-200 transition text-sm">4 Pemain</button>
+          </div>
+        </div>
+
+        <!-- Player Modes -->
+        <div class="mb-4">
+          <label class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-2">Mode Tiap Pemain</label>
+          <div id="player-config-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Difficulty & Topic -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <div>
+            <label for="select-difficulty" class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-1.5">Tingkat Kesulitan</label>
+            <select id="select-difficulty" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border-2 border-blue-400/40 text-sm font-semibold focus:outline-none focus:border-yellow-400">
+              <option value="easy">Mudah (Tambah &amp; Kurang dasar)</option>
+              <option value="medium" selected>Sedang (Kali, Bagi, Campuran)</option>
+              <option value="hard">Sulit (Bilangan Bulat, Pecahan &amp; Persamaan)</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-topic" class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-1.5">Topik Matematika</label>
+            <select id="select-topic" class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border-2 border-blue-400/40 text-sm font-semibold focus:outline-none focus:border-yellow-400">
+              <option value="mixed">Campuran (Semua Topik)</option>
+              <option value="addsub">Penjumlahan &amp; Pengurangan</option>
+              <option value="muldiv">Perkalian &amp; Pembagian</option>
+              <option value="fracalg">Pecahan &amp; Aljabar Dasar</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Exit Rule -->
+        <div class="mb-6">
+          <label class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-2">Aturan Keluar Kandang</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-800/80 border-2 border-blue-400/30 cursor-pointer hover:border-yellow-400/60 transition">
+              <input type="radio" name="exitRule" value="classic" checked class="mt-1 accent-yellow-400" />
+              <div>
+                <div class="text-sm font-bold text-white">Klasik (Harus Angka 6)</div>
+                <div class="text-[11px] text-blue-200/80">Bidak hanya bisa keluar markas jika dadu menunjukkan angka 6.</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-800/80 border-2 border-blue-400/30 cursor-pointer hover:border-yellow-400/60 transition">
+              <input type="radio" name="exitRule" value="fast" class="mt-1 accent-yellow-400" />
+              <div>
+                <div class="text-sm font-bold text-white">Cepat (Bebas Keluar)</div>
+                <div class="text-[11px] text-blue-200/80">Bidak bisa keluar kapan saja untuk efisiensi waktu belajar di kelas.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button id="btn-start-game" class="w-full py-3.5 rounded-2xl font-game text-lg sm:text-xl font-bold tracking-wide bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-slate-900 shadow-lg hover:brightness-110 active:scale-[0.98] transition border-2 border-yellow-100">
+          🚀 MULAI PERMAINAN
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Math Question Modal -->
+  <div id="math-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="modal-card w-full max-w-md bg-gradient-to-b from-slate-800 to-slate-950 border-2 border-yellow-400 rounded-3xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span id="math-player-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-600 text-white">Merah</span>
+          <span id="math-topic-badge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-900 text-blue-200 border border-blue-400/30">Campuran</span>
+        </div>
+        <div class="px-2.5 py-1 rounded-full bg-yellow-400/20 border border-yellow-300/40 text-yellow-200 text-xs font-bold">
+          Dadu: <span id="math-dice-val">6</span>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 mb-4 text-center">
+        <p class="text-[11px] uppercase tracking-wider text-blue-300 font-semibold mb-1">Jawab Benar untuk Menjalankan Bidak!</p>
+        <div id="math-question-text" class="font-game text-2xl sm:text-3xl font-bold text-white leading-snug">8 × 7 = ?</div>
+      </div>
+
+      <div id="math-options" class="grid grid-cols-2 gap-2.5 mb-3">
+        <!-- 4 options -->
+      </div>
+
+      <!-- Feedback Box -->
+      <div id="math-feedback" class="hidden rounded-2xl p-3.5 mb-3 border text-sm">
+        <div id="math-feedback-title" class="font-bold text-base mb-1"></div>
+        <div id="math-feedback-desc" class="text-xs sm:text-sm opacity-95"></div>
+      </div>
+
+      <button id="math-continue-btn" class="hidden w-full py-3 rounded-xl font-bold bg-yellow-400 hover:bg-yellow-300 text-slate-900 transition shadow-lg">
+        Lanjutkan
+      </button>
+    </div>
+  </div>
+
+  <!-- Quick Rules Modal -->
+  <div id="rules-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="modal-card w-full max-w-md bg-slate-900 border-2 border-yellow-400 rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-game text-xl font-bold text-yellow-300">Cara Bermain</h3>
+        <button id="close-rules-btn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 font-bold">✕</button>
+      </div>
+      <ul class="space-y-2.5 text-xs sm:text-sm text-blue-100 leading-relaxed">
+        <li>🎲 <b>Lempar Dadu:</b> Klik kotak dadu yang menyala pada panel pemain Anda.</li>
+        <li>🧠 <b>Jawab Soal Matematika:</b> Setiap lemparan dadu memunculkan soal pilihan ganda. Jawaban <b>benar</b> memberi <b>+10 poin</b> dan mengizinkan Anda menjalankan bidak.</li>
+        <li>💡 <b>Belajar dari Kesalahan:</b> Jika salah, pembahasan singkat akan muncul dan giliran berpindah ke pemain berikutnya.</li>
+        <li>⭐ <b>Zona Aman:</b> Bidak di kotak bertanda bintang tidak dapat dimakan lawan.</li>
+        <li>⚡ <b>Giliran Tambahan:</b> Dapatkan angka <b>6</b> atau makan bidak lawan untuk lempar dadu lagi!</li>
+        <li>🏆 <b>Menang:</b> Jadilah yang pertama memasukkan semua 4 bidak ke segitiga <b>Finish</b> di tengah papan.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="modal-card w-full max-w-lg bg-gradient-to-b from-blue-950 to-slate-950 border-2 border-yellow-400 rounded-3xl p-6 shadow-2xl text-center">
+      <div class="text-5xl mb-2">🏆</div>
+      <h2 class="font-game text-3xl font-bold text-yellow-300 mb-1">PERMAINAN SELESAI!</h2>
+      <p id="victory-subtitle" class="text-sm text-blue-200 mb-4">Selamat kepada para pemenang!</p>
+
+      <div id="victory-leaderboard" class="space-y-2 mb-5 text-left"></div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btn-play-again" class="py-3 rounded-xl font-game text-base font-bold bg-gradient-to-r from-yellow-400 to-amber-500 text-slate-900 hover:brightness-110 transition">
+          🔄 Main Lagi
+        </button>
+        <button id="btn-back-setup" class="py-3 rounded-xl font-game text-base font-bold bg-slate-800 border border-blue-400/40 text-white hover:bg-slate-700 transition">
+          ⚙️ Pengaturan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+     *  SOUND MANAGER (Web Audio API Synthesized SFX)
+     * ============================================================ */
+    class SoundManager {
+      constructor() {
+        this.muted = false;
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      playTone(freq, duration = 0.12, type = 'sine', volume = 0.12, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+        gain.gain.setValueAtTime(volume, this.ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(this.ctx.currentTime + delay);
+        osc.stop(this.ctx.currentTime + delay + duration);
+      }
+      diceRoll() {
+        for (let i = 0; i < 6; i++) {
+          this.playTone(220 + Math.random() * 260, 0.05, 'triangle', 0.08, i * 0.055);
+        }
+      }
+      step() {
+        this.playTone(520, 0.06, 'sine', 0.09);
+      }
+      correct() {
+        this.playTone(523.25, 0.12, 'triangle', 0.14, 0);
+        this.playTone(659.25, 0.12, 'triangle', 0.14, 0.09);
+        this.playTone(783.99, 0.22, 'triangle', 0.16, 0.18);
+      }
+      wrong() {
+        this.playTone(260, 0.18, 'sawtooth', 0.09, 0);
+        this.playTone(195, 0.26, 'sawtooth', 0.09, 0.14);
+      }
+      capture() {
+        this.playTone(440, 0.08, 'square', 0.08, 0);
+        this.playTone(660, 0.12, 'square', 0.09, 0.07);
+        this.playTone(880, 0.16, 'triangle', 0.12, 0.14);
+      }
+      victory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.12, 0.24, 0.36, 0.56, 0.68];
+        notes.forEach((n, i) => this.playTone(n, 0.24, 'triangle', 0.15, times[i]));
+      }
+    }
+    const sfx = new SoundManager();
+
+    /* ============================================================
+     *  BOARD GEOMETRY (Classic 15x15 Ludo Coordinates [row, col])
+     * ============================================================ */
+    const MAIN_PATH = [
+      // Red exit & top of left arm (0..4)
+      [6,1],[6,2],[6,3],[6,4],[6,5],
+      // Left side of top arm (5..10)
+      [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+      // Top middle (11)
+      [0,7],
+      // Right side of top arm (12..17)
+      [0,8],[1,8],[2,8],[3,8],[4,8],[5,8],
+      // Top of right arm (18..23)
+      [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+      // Right middle (24)
+      [7,14],
+      // Bottom of right arm (25..30)
+      [8,14],[8,13],[8,12],[8,11],[8,10],[8,9],
+      // Right side of bottom arm (31..36)
+      [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+      // Bottom middle (37)
+      [14,7],
+      // Left side of bottom arm (38..43)
+      [14,6],[13,6],[12,6],[11,6],[10,6],[9,6],
+      // Bottom of left arm (44..49)
+      [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+      // Left middle (50..51)
+      [7,0],[6,0]
+    ];
+
+    const HOME_PATHS = [
+      [[7,1],[7,2],[7,3],[7,4],[7,5]],     // Red (0)
+      [[1,7],[2,7],[3,7],[4,7],[5,7]],     // Green (1)
+      [[7,13],[7,12],[7,11],[7,10],[7,9]], // Yellow (2)
+      [[13,7],[12,7],[11,7],[10,7],[9,7]]  // Blue (3)
+    ];
+
+    const START_INDICES = [0, 13, 26, 39];
+    const SAFE_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+
+    const BASE_SPOTS = [
+      [[1.95, 1.95], [1.95, 3.95], [3.95, 1.95], [3.95, 3.95]],     // Red
+      [[1.95, 10.95], [1.95, 12.95], [3.95, 10.95], [3.95, 12.95]], // Green
+      [[10.95, 10.95], [10.95, 12.95], [12.95, 10.95], [12.95, 12.95]], // Yellow
+      [[10.95, 1.95], [10.95, 3.95], [12.95, 1.95], [12.95, 3.95]]  // Blue
+    ];
+
+    const PLAYER_META = [
+      { id: 0, name: 'Merah', color: '#dc2626', dark: '#991b1b', light: '#fca5a5', badgeClass: 'bg-red-600', avatar: '🧑‍🎓' },
+      { id: 1, name: 'Hijau', color: '#16a34a', dark: '#166534', light: '#86efac', badgeClass: 'bg-green-600', avatar: '👧' },
+      { id: 2, name: 'Kuning', color: '#eab308', dark: '#a16207', light: '#fef08a', badgeClass: 'bg-yellow-500 text-slate-900', avatar: '🧑‍🔬' },
+      { id: 3, name: 'Biru', color: '#2563eb', dark: '#1e40af', light: '#93c5fd', badgeClass: 'bg-blue-600', avatar: '👩‍💻' }
+    ];
+
+    const BOT_AVATAR = '🤖';
+
+    /* ============================================================
+     *  MATH QUESTION GENERATOR
+     * ============================================================ */
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateChoices(correct, isFraction = false, unit = '') {
+      const set = new Set([correct]);
+      let guard = 0;
+      while (set.size < 4 && guard < 60) {
+        guard++;
+        if (isFraction) {
+          const [n, d] = correct.split('/').map(Number);
+          const dn = randInt(-2, 2);
+          const dd = randInt(-1, 2);
+          const nn = Math.max(1, n + dn);
+          const nd = Math.max(2, d + dd);
+          if (nn !== n || nd !== d) set.add(`${nn}/${nd}`);
+        } else {
+          const num = Number(correct);
+          const spread = Math.max(3, Math.round(Math.abs(num) * 0.25) + 4);
+          let delta = randInt(-spread, spread);
+          if (delta === 0) delta = 1;
+          set.add(String(num + delta));
+        }
+      }
+      while (set.size < 4) set.add(String(guard++ + 10));
+      return shuffle([...set]);
+    }
+
+    function generateMathQuestion(difficulty, topic) {
+      let chosenTopic = topic;
+      if (topic === 'mixed') {
+        if (difficulty === 'easy') chosenTopic = Math.random() < 0.8 ? 'addsub' : 'muldiv';
+        else if (difficulty === 'medium') chosenTopic = ['addsub', 'muldiv'][randInt(0, 1)];
+        else chosenTopic = ['addsub', 'muldiv', 'fracalg'][randInt(0, 2)];
+      }
+
+      const topicLabelMap = {
+        addsub: 'Tambah & Kurang',
+        muldiv: 'Kali & Bagi',
+        fracalg: 'Pecahan & Aljabar'
+      };
+
+      let q = '', answer = '', explanation = '', isFraction = false;
+
+      if (chosenTopic === 'addsub') {
+        if (difficulty === 'easy') {
+          const a = randInt(5, 25), b = randInt(3, 20);
+          if (Math.random() < 0.5) {
+            const ans = a + b;
+            q = `${a} + ${b} = ?`;
+            answer = String(ans);
+            explanation = `Jumlahkan ${a} dan ${b} untuk mendapatkan ${ans}.`;
+          } else {
+            const max = Math.max(a, b), min = Math.min(a, b);
+            const ans = max - min;
+            q = `${max} - ${min} = ?`;
+            answer = String(ans);
+            explanation = `Kurangkan ${min} dari ${max}, hasilnya ${ans}.`;
+          }
+        } else if (difficulty === 'medium') {
+          const a = randInt(25, 95), b = randInt(15, 70), c = randInt(5, 30);
+          const ans = a + b - c;
+          q = `${a} + ${b} - ${c} = ?`;
+          answer = String(ans);
+          explanation = `Hitung berurutan: ${a} + ${b} = ${a + b}, lalu ${a + b} - ${c} = ${ans}.`;
+        } else {
+          const a = randInt(-25, 20), b = randInt(-18, 25);
+          const ans = a - b;
+          const bStr = b < 0 ? `(${b})` : `${b}`;
+          q = `${a} - ${bStr} = ?`;
+          answer = String(ans);
+          explanation = `Mengurangkan dengan ${bStr} menghasilkan ${a} - ${bStr} = ${ans}.`;
+        }
+      } else if (chosenTopic === 'muldiv') {
+        if (difficulty === 'easy') {
+          const a = randInt(2, 6), b = randInt(2, 6);
+          const ans = a * b;
+          q = `${a} × ${b} = ?`;
+          answer = String(ans);
+          explanation = `${a} dikalikan ${b} berarti ${b} dijumlahkan sebanyak ${a} kali = ${ans}.`;
+        } else if (difficulty === 'medium') {
+          if (Math.random() < 0.5) {
+            const a = randInt(4, 12), b = randInt(3, 12);
+            const ans = a * b;
+            q = `${a} × ${b} = ?`;
+            answer = String(ans);
+            explanation = `Hasil perkalian ${a} × ${b} adalah ${ans}.`;
+          } else {
+            const b = randInt(3, 12), ans = randInt(3, 12);
+            const a = b * ans;
+            q = `${a} ÷ ${b} = ?`;
+            answer = String(ans);
+            explanation = `Karena ${b} × ${ans} = ${a}, maka ${a} ÷ ${b} = ${ans}.`;
+          }
+        } else {
+          const a = randInt(3, 9), b = randInt(4, 12), c = randInt(5, 25);
+          const ans = a * b + c;
+          q = `${a} × ${b} + ${c} = ?`;
+          answer = String(ans);
+          explanation = `Kerjakan perkalian dulu: ${a} × ${b} = ${a * b}, lalu tambah ${c} = ${ans}.`;
+        }
+      } else {
+        // fracalg
+        if (difficulty === 'hard' && Math.random() < 0.5) {
+          const x = randInt(2, 12);
+          const a = randInt(2, 6);
+          const b = randInt(1, 15);
+          const c = a * x + b;
+          q = `Jika ${a}x + ${b} = ${c}, berapa nilai x?`;
+          answer = String(x);
+          explanation = `${a}x = ${c} - ${b} = ${c - b}, maka x = ${c - b} ÷ ${a} = ${x}.`;
+        } else if (Math.random() < 0.5) {
+          const den = [4, 5, 6, 8, 10][randInt(0, 4)];
+          const n1 = randInt(1, den - 2);
+          const n2 = randInt(1, den - n1);
+          const ansNum = n1 + n2;
+          q = `${n1}/${den} + ${n2}/${den} = ?`;
+          answer = `${ansNum}/${den}`;
+          isFraction = true;
+          explanation = `Penyebut sudah sama (${den}), jumlahkan pembilangnya: ${n1} + ${n2} = ${ansNum}, sehingga hasilnya ${ansNum}/${den}.`;
+        } else {
+          const x = randInt(3, 18);
+          const b = randInt(4, 16);
+          const c = x + b;
+          q = `x + ${b} = ${c}, maka x = ?`;
+          answer = String(x);
+          explanation = `Pindahkan ${b} ke kanan: x = ${c} - ${b} = ${x}.`;
+        }
+      }
+
+      return {
+        question: q,
+        answer,
+        options: generateChoices(answer, isFraction),
+        explanation,
+        topicLabel: topicLabelMap[chosenTopic] || 'Matematika'
+      };
+    }
+
+    /* ============================================================
+     *  GAME STATE
+     * ============================================================ */
+    let setupConfig = {
+      playerCount: 4,
+      modes: ['human', 'bot', 'bot', 'bot'],
+      difficulty: 'medium',
+      topic: 'mixed',
+      exitRule: 'classic'
+    };
+
+    let state = {
+      players: [],
+      turnIndex: 0,
+      phase: 'roll', // 'roll' | 'question' | 'move' | 'animating' | 'gameover'
+      diceValue: 6,
+      activeOrder: [],
+      finishOrder: [],
+      currentQuestion: null,
+      extraTurn: false
+    };
+
+    /* ============================================================
+     *  UI BUILDERS
+     * ============================================================ */
+    function buildBoardCells() {
+      const grid = document.getElementById('ludo-grid');
+      grid.innerHTML = '';
+
+      const safeCoords = new Set([...SAFE_INDICES].map(i => `${MAIN_PATH[i][0]},${MAIN_PATH[i][1]}`));
+      const homeMap = new Map();
+      HOME_PATHS.forEach((path, pId) => {
+        path.forEach(([r, c]) => homeMap.set(`${r},${c}`, pId));
+      });
+      const startMap = new Map();
+      START_INDICES.forEach((idx, pId) => {
+        const [r, c] = MAIN_PATH[idx];
+        startMap.set(`${r},${c}`, pId);
+      });
+
+      const colorClasses = ['bg-red', 'bg-green', 'bg-yellow', 'bg-blue'];
+
+      for (let r = 0; r < 15; r++) {
+        for (let c = 0; c < 15; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          const key = `${r},${c}`;
+
+          if (homeMap.has(key)) {
+            cell.classList.add(colorClasses[homeMap.get(key)]);
+          } else if (startMap.has(key)) {
+            cell.classList.add(colorClasses[startMap.get(key)]);
+          }
+
+          if (safeCoords.has(key)) {
+            cell.classList.add('safe-cell');
+            const star = document.createElement('span');
+            star.innerHTML = `<svg viewBox="0 0 24 24" class="w-[72%] h-[72%]" fill="${startMap.has(key) ? '#ffffff' : '#f59e0b'}" stroke="${startMap.has(key) ? 'rgba(0,0,0,0.25)' : '#92400e'}" stroke-width="1.2"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`;
+            cell.appendChild(star);
+          }
+
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function renderDiceSVG(value) {
+      const pips = {
+        1: [[50,50]],
+        2: [[28,28],[72,72]],
+        3: [[28,28],[50,50],[72,72]],
+        4: [[28,28],[72,28],[28,72],[72,72]],
+        5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
+        6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
+      };
+      const dots = (pips[value] || pips[6])
+        .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="9.5" fill="${value === 1 ? '#dc2626' : '#0f172a'}"/>`)
+        .join('');
+      return `<svg viewBox="0 0 100 100" class="w-10 h-10">${dots}</svg>`;
+    }
+
+    function renderPinSVG(color, dark) {
+      return `
+        <svg viewBox="0 0 40 50" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 2C11.2 2 4 9.2 4 18c0 10.6 14 27.6 15.2 29a1 1 0 0 0 1.6 0C22 45.6 36 28.6 36 18 36 9.2 28.8 2 20 2z" fill="${color}" stroke="#ffffff" stroke-width="2.6"/>
+          <circle cx="20" cy="17.5" r="7.2" fill="#ffffff" stroke="${dark}" stroke-width="1.8"/>
+          <circle cx="20" cy="17.5" r="3.4" fill="${color}"/>
+        </svg>
+      `;
+    }
+
+    function renderSetupPlayers() {
+      const list = document.getElementById('player-config-list');
+      list.innerHTML = '';
+      PLAYER_META.forEach((meta, idx) => {
+        const active = idx < setupConfig.playerCount;
+        const mode = setupConfig.modes[idx];
+        const card = document.createElement('div');
+        card.className = `flex items-center justify-between gap-2 p-2.5 rounded-xl border-2 transition ${
+          active ? 'bg-slate-800/90 border-blue-400/40' : 'bg-slate-900/50 border-slate-700/40 opacity-40'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full border-2 border-white flex items-center justify-center text-sm" style="background:${meta.color}">${mode === 'bot' ? BOT_AVATAR : meta.avatar}</span>
+            <span class="font-bold text-sm">${meta.name}</span>
+          </div>
+          <button type="button" data-pidx="${idx}" ${!active ? 'disabled' : ''} class="mode-toggle-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+            mode === 'human'
+              ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200'
+              : 'bg-sky-600/30 border-sky-400 text-sky-200'
+          }">
+            ${mode === 'human' ? '👤 Manusia' : '🤖 Bot'}
+          </button>
+        `;
+        list.appendChild(card);
+      });
+
+      list.querySelectorAll('.mode-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.pidx);
+          setupConfig.modes[i] = setupConfig.modes[i] === 'human' ? 'bot' : 'human';
+          renderSetupPlayers();
+        });
+      });
+    }
+
+    function renderPlayerPanels() {
+      const currentPlayer = state.activeOrder[state.turnIndex];
+
+      PLAYER_META.forEach((meta, idx) => {
+        const p = state.players[idx];
+        const isActive = p && p.enabled && idx === currentPlayer && state.phase !== 'gameover';
+        const canRoll = isActive && state.phase === 'roll' && p.mode === 'human';
+        const diceVal = isActive ? state.diceValue : p.lastDice || 6;
+
+        const html = `
+          <div class="player-panel rounded-2xl p-2 sm:p-2.5 flex items-center justify-between gap-2 ${isActive ? 'active-turn' : ''} ${!p.enabled ? 'disabled-player' : ''}">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-xl shrink-0 border-2 border-white shadow" style="background:${meta.color}">
+                ${p.mode === 'bot' ? BOT_AVATAR : meta.avatar}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1">
+                  <span class="font-bold text-xs sm:text-sm truncate text-white">${meta.name}</span>
+                  ${p.mode === 'bot' ? '<span class="text-[9px] px-1 py-0.5 rounded bg-sky-500/30 border border-sky-300/40 font-bold">BOT</span>' : ''}
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] font-bold text-yellow-300 mt-0.5">
+                  <span>🪙 ${p.score}</span>
+                  <span class="text-white/60">•</span>
+                  <span class="text-emerald-300">🏁 ${p.finishedCount}/4</span>
+                </div>
+                <div class="flex gap-1 mt-1">
+                  ${[0,1,2,3].map(k => `<span class="w-2.5 h-2.5 rounded-full border border-white/70" style="background:${k < p.finishedCount ? '#facc15' : 'rgba(255,255,255,0.2)'}"></span>`).join('')}
+                </div>
+              </div>
+            </div>
+            <button type="button" data-dice-player="${idx}" class="dice-box shrink-0 ${canRoll ? 'can-roll' : ''}" ${!canRoll ? 'disabled' : ''}>
+              ${renderDiceSVG(diceVal)}
+            </button>
+          </div>
+        `;
+
+        const deskEl = document.getElementById(`panel-slot-${idx}-desk`);
+        const mobEl = document.getElementById(`panel-slot-${idx}-mob`);
+        if (deskEl) deskEl.innerHTML = html;
+        if (mobEl) mobEl.innerHTML = html;
+      });
+
+      // Attach roll handlers
+      document.querySelectorAll('[data-dice-player]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.dicePlayer);
+          if (state.phase === 'roll' && idx === state.activeOrder[state.turnIndex]) {
+            triggerRoll();
+          }
+        });
+      });
+
+      // Turn Banner
+      const bannerDot = document.getElementById('turn-dot');
+      const bannerText = document.getElementById('turn-text');
+      const bannerHint = document.getElementById('turn-hint');
+      if (state.players[currentPlayer]) {
+        const cp = state.players[currentPlayer];
+        bannerDot.style.background = PLAYER_META[currentPlayer].color;
+        bannerText.textContent = `Giliran ${PLAYER_META[currentPlayer].name} ${cp.mode === 'bot' ? '(Bot)' : ''}`;
+        if (state.phase === 'roll') bannerHint.textContent = cp.mode === 'bot' ? 'Bot bersiap melempar...' : 'Klik dadu untuk lempar!';
+        else if (state.phase === 'question') bannerHint.textContent = 'Jawab soal matematika!';
+        else if (state.phase === 'move') bannerHint.textContent = `Pilih bidak! (Dadu: ${state.diceValue})`;
+        else bannerHint.textContent = 'Memproses langkah...';
+      }
+    }
+
+    function getTokenCoord(playerId, step, tokenIdx) {
+      if (step === -1) {
+        return BASE_SPOTS[playerId][tokenIdx];
+      }
+      if (step >= 56) {
+        // Center Finish position offset per player
+        const offsets = [[7.0, 6.2], [6.2, 7.0], [7.0, 7.8], [7.8, 7.0]];
+        return offsets[playerId];
+      }
+      if (step <= 50) {
+        const pathIdx = (START_INDICES[playerId] + step) % 52;
+        return MAIN_PATH[pathIdx];
+      }
+      return HOME_PATHS[playerId][step - 51];
+    }
+
+    function renderTokens(movableIds = []) {
+      const layer = document.getElementById('token-layer');
+      layer.innerHTML = '';
+
+      // Group tokens sharing same cell to slightly fan them out
+      const cellGroups = new Map();
+      state.activeOrder.forEach(pId => {
+        const p = state.players[pId];
+        p.tokens.forEach((step, tIdx) => {
+          const [r, c] = getTokenCoord(pId, step, tIdx);
+          const key = `${r.toFixed(1)},${c.toFixed(1)}`;
+          if (!cellGroups.has(key)) cellGroups.set(key, []);
+          cellGroups.get(key).push({ pId, tIdx, r, c, step });
+        });
+      });
+
+      const currentPlayer = state.activeOrder[state.turnIndex];
+
+      cellGroups.forEach(group => {
+        group.forEach((item, gIdx) => {
+          const el = document.createElement('div');
+          const isMovable = state.phase === 'move' && item.pId === currentPlayer && movableIds.includes(item.tIdx);
+          el.className = `ludo-token ${isMovable ? 'movable' : ''}`;
+
+          let offsetX = 0, offsetY = 0;
+          if (group.length > 1) {
+            const spread = 1.6;
+            const angle = (gIdx / group.length) * Math.PI * 2;
+            offsetX = Math.cos(angle) * spread;
+            offsetY = Math.sin(angle) * spread;
+          }
+
+          const leftPct = ((item.c + 0.5) / 15) * 100 + offsetX;
+          const topPct = ((item.r + 0.5) / 15) * 100 + offsetY;
+          el.style.left = `${leftPct}%`;
+          el.style.top = `${topPct}%`;
+
+          const meta = PLAYER_META[item.pId];
+          el.innerHTML = renderPinSVG(meta.color, meta.dark);
+
+          if (isMovable) {
+            el.addEventListener('click', () => handleTokenClick(item.pId, item.tIdx));
+          }
+          layer.appendChild(el);
+        });
+      });
+    }
+
+    function showToast(text, tone = 'info') {
+      const container = document.getElementById('toast-container');
+      const div = document.createElement('div');
+      const colors = {
+        info: 'bg-blue-900/95 border-blue-400 text-blue-50',
+        success: 'bg-emerald-800/95 border-emerald-400 text-emerald-50',
+        warn: 'bg-amber-800/95 border-yellow-400 text-yellow-50',
+        error: 'bg-red-900/95 border-red-400 text-red-50'
+      };
+      div.className = `toast-msg px-4 py-2 rounded-full border-2 text-xs sm:text-sm font-bold shadow-xl ${colors[tone] || colors.info}`;
+      div.textContent = text;
+      container.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.25s';
+        setTimeout(() => div.remove(), 260);
+      }, 2200);
+    }
+
+    /* ============================================================
+     *  CORE GAMEPLAY LOGIC
+     * ============================================================ */
+    function getMovableTokens(playerId, diceVal) {
+      const p = state.players[playerId];
+      const movable = [];
+      p.tokens.forEach((step, idx) => {
+        if (step >= 56) return;
+        if (step === -1) {
+          if (setupConfig.exitRule === 'fast' || diceVal === 6) movable.push(idx);
+        } else if (step + diceVal <= 56) {
+          movable.push(idx);
+        }
+      });
+      return movable;
+    }
+
+    function startNewGame() {
+      state.activeOrder = [0, 1, 2, 3].slice(0, setupConfig.playerCount);
+      state.finishOrder = [];
+      state.turnIndex = 0;
+      state.phase = 'roll';
+      state.diceValue = 6;
+      state.extraTurn = false;
+
+      state.players = PLAYER_META.map((meta, idx) => ({
+        id: idx,
+        name: meta.name,
+        enabled: idx < setupConfig.playerCount,
+        mode: setupConfig.modes[idx],
+        tokens: [-1, -1, -1, -1],
+        finishedCount: 0,
+        score: 0,
+        correctCount: 0,
+        totalQuestions: 0,
+        lastDice: 6
+      }));
+
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('turn-banner').classList.remove('hidden');
+      document.getElementById('btn-home').classList.remove('hidden');
+      document.getElementById('btn-rules-quick').classList.remove('hidden');
+
+      buildBoardCells();
+      renderPlayerPanels();
+      renderTokens();
+
+      if (state.players[state.activeOrder[state.turnIndex]].mode === 'bot') {
+        setTimeout(() => triggerRoll(), 900);
+      }
+    }
+
+    function triggerRoll() {
+      if (state.phase !== 'roll') return;
+      state.phase = 'animating';
+      sfx.diceRoll();
+
+      const pId = state.activeOrder[state.turnIndex];
+      const p = state.players[pId];
+
+      // Add shake animation to active dice buttons
+      document.querySelectorAll(`[data-dice-player="${pId}"]`).forEach(el => el.classList.add('rolling'));
+
+      let ticks = 0;
+      const rollTimer = setInterval(() => {
+        ticks++;
+        const temp = randInt(1, 6);
+        document.querySelectorAll(`[data-dice-player="${pId}"]`).forEach(el => {
+          el.innerHTML = renderDiceSVG(temp);
+        });
+        if (ticks >= 7) {
+          clearInterval(rollTimer);
+          const finalVal = randInt(1, 6);
+          state.diceValue = finalVal;
+          p.lastDice = finalVal;
+          state.extraTurn = (finalVal === 6);
+
+          document.querySelectorAll(`[data-dice-player="${pId}"]`).forEach(el => {
+            el.classList.remove('rolling');
+            el.innerHTML = renderDiceSVG(finalVal);
+          });
+
+          if (p.mode === 'human') {
+            openMathQuestion(pId);
+          } else {
+            handleBotTurn(pId);
+          }
+        }
+      }, 65);
+    }
+
+    function openMathQuestion(pId) {
+      state.phase = 'question';
+      renderPlayerPanels();
+
+      const q = generateMathQuestion(setupConfig.difficulty, setupConfig.topic);
+      state.currentQuestion = q;
+      const meta = PLAYER_META[pId];
+
+      const badge = document.getElementById('math-player-badge');
+      badge.className = `px-2.5 py-1 rounded-full text-xs font-bold ${meta.badgeClass}`;
+      badge.textContent = meta.name;
+
+      document.getElementById('math-topic-badge').textContent = q.topicLabel;
+      document.getElementById('math-dice-val').textContent = state.diceValue;
+      document.getElementById('math-question-text').textContent = q.question;
+
+      const optionsBox = document.getElementById('math-options');
+      optionsBox.innerHTML = '';
+      document.getElementById('math-feedback').classList.add('hidden');
+      document.getElementById('math-continue-btn').classList.add('hidden');
+
+      q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'py-3 px-2 rounded-2xl font-game text-lg font-bold bg-slate-700 hover:bg-blue-700 border-2 border-slate-500/60 hover:border-yellow-400 transition active:scale-95';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => handleAnswerSelection(pId, opt, btn));
+        optionsBox.appendChild(btn);
+      });
+
+      document.getElementById('math-modal').classList.remove('hidden');
+    }
+
+    function handleAnswerSelection(pId, selected, clickedBtn) {
+      const q = state.currentQuestion;
+      if (!q) return;
+      const p = state.players[pId];
+      p.totalQuestions++;
+
+      const allBtns = document.querySelectorAll('#math-options button');
+      allBtns.forEach(b => b.disabled = true);
+
+      const isCorrect = selected === q.answer;
+      const fb = document.getElementById('math-feedback');
+      const fbTitle = document.getElementById('math-feedback-title');
+      const fbDesc = document.getElementById('math-feedback-desc');
+      const contBtn = document.getElementById('math-continue-btn');
+
+      allBtns.forEach(b => {
+        if (b.textContent === q.answer) {
+          b.className = 'py-3 px-2 rounded-2xl font-game text-lg font-bold bg-emerald-600 border-2 border-emerald-300 text-white';
+        }
+      });
+
+      if (isCorrect) {
+        p.correctCount++;
+        p.score += 10;
+        sfx.correct();
+        fb.className = 'rounded-2xl p-3.5 mb-3 border text-sm bg-emerald-900/60 border-emerald-400 text-emerald-100';
+        fbTitle.textContent = '🎉 Jawaban Benar! (+10 Poin)';
+        fbDesc.textContent = q.explanation;
+        contBtn.textContent = 'Pilih Bidak & Jalan →';
+      } else {
+        clickedBtn.className = 'py-3 px-2 rounded-2xl font-game text-lg font-bold bg-red-600 border-2 border-red-300 text-white';
+        sfx.wrong();
+        fb.className = 'rounded-2xl p-3.5 mb-3 border text-sm bg-red-900/60 border-red-400 text-red-100';
+        fbTitle.textContent = `❌ Kurang Tepat! Jawaban benar: ${q.answer}`;
+        fbDesc.textContent = q.explanation;
+        contBtn.textContent = 'Akhiri Giliran';
+      }
+
+      fb.classList.remove('hidden');
+      contBtn.classList.remove('hidden');
+      renderPlayerPanels();
+
+      contBtn.onclick = () => {
+        document.getElementById('math-modal').classList.add('hidden');
+        if (isCorrect) {
+          proceedToMove(pId);
+        } else {
+          state.extraTurn = false;
+          nextTurn();
+        }
+      };
+    }
+
+    function handleBotTurn(pId) {
+      const p = state.players[pId];
+      showToast(`🤖 ${p.name} mendapat angka ${state.diceValue}, menjawab soal...`, 'info');
+      setTimeout(() => {
+        p.totalQuestions++;
+        const accuracy = setupConfig.difficulty === 'easy' ? 0.8 : setupConfig.difficulty === 'medium' ? 0.72 : 0.65;
+        const botCorrect = Math.random() < accuracy;
+        if (botCorrect) {
+          p.correctCount++;
+          p.score += 10;
+          sfx.correct();
+          showToast(`✅ Bot ${p.name} menjawab BENAR! (+10 Poin)`, 'success');
+          renderPlayerPanels();
+          setTimeout(() => proceedToMove(pId), 650);
+        } else {
+          sfx.wrong();
+          showToast(`❌ Bot ${p.name} menjawab SALAH. Giliran berikutnya!`, 'error');
+          state.extraTurn = false;
+          setTimeout(() => nextTurn(), 800);
+        }
+      }, 950);
+    }
+
+    function proceedToMove(pId) {
+      const movable = getMovableTokens(pId, state.diceValue);
+      if (movable.length === 0) {
+        showToast('Tidak ada bidak yang bisa dijalankan.', 'warn');
+        setTimeout(() => nextTurn(), 850);
+        return;
+      }
+
+      const p = state.players[pId];
+      if (p.mode === 'bot') {
+        // Smart-ish bot priority: finish > exit base > farthest forward
+        let chosen = movable[0];
+        let bestScore = -999;
+        movable.forEach(idx => {
+          const cur = p.tokens[idx];
+          const next = cur === -1 ? 0 : cur + state.diceValue;
+          let sc = next;
+          if (next === 56) sc += 200;
+          if (cur === -1) sc += 80;
+          if (sc > bestScore) { bestScore = sc; chosen = idx; }
+        });
+        moveTokenAnimated(pId, chosen);
+      } else if (movable.length === 1) {
+        moveTokenAnimated(pId, movable[0]);
+      } else {
+        state.phase = 'move';
+        renderPlayerPanels();
+        renderTokens(movable);
+        showToast(`Pilih salah satu bidak ${p.name} yang memantul!`, 'info');
+      }
+    }
+
+    function handleTokenClick(pId, tokenIdx) {
+      if (state.phase !== 'move' || pId !== state.activeOrder[state.turnIndex]) return;
+      moveTokenAnimated(pId, tokenIdx);
+    }
+
+    function moveTokenAnimated(pId, tokenIdx) {
+      state.phase = 'animating';
+      const p = state.players[pId];
+      let stepsLeft = p.tokens[tokenIdx] === -1 ? 1 : state.diceValue;
+
+      const stepTimer = setInterval(() => {
+        if (p.tokens[tokenIdx] === -1) {
+          p.tokens[tokenIdx] = 0;
+        } else {
+          p.tokens[tokenIdx]++;
+        }
+        sfx.step();
+        renderTokens();
+        stepsLeft--;
+
+        if (stepsLeft <= 0) {
+          clearInterval(stepTimer);
+          afterTokenMove(pId, tokenIdx);
+        }
+      }, 210);
+    }
+
+    function afterTokenMove(pId, tokenIdx) {
+      const p = state.players[pId];
+      const step = p.tokens[tokenIdx];
+
+      // Check Finish
+      if (step === 56) {
+        p.finishedCount++;
+        p.score += 25;
+        sfx.capture();
+        showToast(`🏁 Bidak ${p.name} sampai Finish! (+25 Poin)`, 'success');
+        if (p.finishedCount === 4 && !state.finishOrder.includes(pId)) {
+          state.finishOrder.push(pId);
+          showToast(`🏆 ${p.name} telah menyelesaikan semua bidak!`, 'success');
+        }
+      }
+
+      // Check Capture on main path
+      if (step >= 0 && step <= 50) {
+        const globalIdx = (START_INDICES[pId] + step) % 52;
+        if (!SAFE_INDICES.has(globalIdx)) {
+          let captured = false;
+          state.activeOrder.forEach(otherId => {
+            if (otherId === pId) return;
+            const op = state.players[otherId];
+            op.tokens.forEach((os, oIdx) => {
+              if (os >= 0 && os <= 50) {
+                const otherGlobal = (START_INDICES[otherId] + os) % 52;
+                if (otherGlobal === globalIdx) {
+                  op.tokens[oIdx] = -1;
+                  captured = true;
+                  p.score += 15;
+                  showToast(`💥 ${p.name} memakan bidak ${op.name}! (+15 Poin & Giliran Ekstra)`, 'warn');
+                }
+              }
+            });
+          });
+          if (captured) {
+            state.extraTurn = true;
+            sfx.capture();
+            renderTokens();
+          }
+        }
+      }
+
+      renderPlayerPanels();
+
+      // Check Game Over (when only 1 player hasn't finished)
+      const unfinished = state.activeOrder.filter(id => state.players[id].finishedCount < 4);
+      if (unfinished.length <= 1 || state.finishOrder.length >= state.activeOrder.length - 1) {
+        unfinished.forEach(id => {
+          if (!state.finishOrder.includes(id)) state.finishOrder.push(id);
+        });
+        showVictoryScreen();
+        return;
+      }
+
+      // Continue extra turn or move to next player
+      if (state.extraTurn && p.finishedCount < 4) {
+        state.extraTurn = false;
+        state.phase = 'roll';
+        showToast(`🎁 Giliran tambahan untuk ${p.name}!`, 'info');
+        renderPlayerPanels();
+        if (p.mode === 'bot') setTimeout(() => triggerRoll(), 950);
+      } else {
+        nextTurn();
+      }
+    }
+
+    function nextTurn() {
+      let guard = 0;
+      do {
+        state.turnIndex = (state.turnIndex + 1) % state.activeOrder.length;
+        guard++;
+      } while (state.players[state.activeOrder[state.turnIndex]].finishedCount >= 4 && guard < 10);
+
+      state.phase = 'roll';
+      state.extraTurn = false;
+      renderPlayerPanels();
+      renderTokens();
+
+      const nextP = state.players[state.activeOrder[state.turnIndex]];
+      if (nextP.mode === 'bot') {
+        setTimeout(() => triggerRoll(), 950);
+      }
+    }
+
+    function showVictoryScreen() {
+      state.phase = 'gameover';
+      sfx.victory();
+      const board = document.getElementById('victory-leaderboard');
+      board.innerHTML = '';
+
+      const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+      state.finishOrder.forEach((pId, rank) => {
+        const p = state.players[pId];
+        const meta = PLAYER_META[pId];
+        const acc = p.totalQuestions > 0 ? Math.round((p.correctCount / p.totalQuestions) * 100) : 0;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-900/90 border border-blue-400/30';
+        row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">${medals[rank] || rank + 1}</span>
+            <div class="w-9 h-9 rounded-full border-2 border-white flex items-center justify-center text-lg" style="background:${meta.color}">
+              ${p.mode === 'bot' ? BOT_AVATAR : meta.avatar}
+            </div>
+            <div>
+              <div class="font-bold text-sm text-white">${meta.name} ${p.mode === 'bot' ? '<span class="text-[10px] text-sky-300">(Bot)</span>' : ''}</div>
+              <div class="text-[11px] text-blue-200">Akurasi: <b>${p.correctCount}/${p.totalQuestions}</b> (${acc}%)</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-game text-lg font-bold text-yellow-300">🪙 ${p.score}</div>
+            <div class="text-[10px] text-emerald-300 font-semibold">🏁 ${p.finishedCount}/4</div>
+          </div>
+        `;
+        board.appendChild(row);
+      });
+
+      const winner = state.players[state.finishOrder[0]];
+      document.getElementById('victory-subtitle').textContent = `Juara 1 diraih oleh tim ${winner.name} dengan skor ${winner.score} poin!`;
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+
+    /* ============================================================
+     *  EVENT LISTENERS
+     * ============================================================ */
+    document.querySelectorAll('.pcount-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setupConfig.playerCount = Number(btn.dataset.pcount);
+        document.querySelectorAll('.pcount-btn').forEach(b => {
+          const active = Number(b.dataset.pcount) === setupConfig.playerCount;
+          b.className = active
+            ? 'pcount-btn py-2.5 rounded-xl font-bold border-2 border-yellow-400 bg-yellow-400/20 text-yellow-200 transition text-sm'
+            : 'pcount-btn py-2.5 rounded-xl font-bold border-2 border-blue-400/30 bg-blue-950/70 hover:bg-blue-900 transition text-sm';
+        });
+        renderSetupPlayers();
+      });
+    });
+
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      sfx.init();
+      setupConfig.difficulty = document.getElementById('select-difficulty').value;
+      setupConfig.topic = document.getElementById('select-topic').value;
+      const ruleRadio = document.querySelector('input[name="exitRule"]:checked');
+      setupConfig.exitRule = ruleRadio ? ruleRadio.value : 'classic';
+      startNewGame();
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      sfx.muted = !sfx.muted;
+      document.getElementById('mute-icon').textContent = sfx.muted ? '🔇' : '🔊';
+      document.getElementById('mute-label').textContent = sfx.muted ? 'Mati' : 'Suara';
+    });
+
+    document.getElementById('btn-home').addEventListener('click', () => {
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('turn-banner').classList.add('hidden');
+      document.getElementById('btn-home').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-rules-quick').addEventListener('click', () => {
+      document.getElementById('rules-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-rules-btn').addEventListener('click', () => {
+      document.getElementById('rules-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => startNewGame());
+    document.getElementById('btn-back-setup').addEventListener('click', () => {
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('turn-banner').classList.add('hidden');
+      document.getElementById('btn-home').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    });
+
+    // Init
+    window.addEventListener('load', () => {
+      renderSetupPlayers();
+      buildBoardCells();
+    });
+  </script>
+</body>
+</html>
